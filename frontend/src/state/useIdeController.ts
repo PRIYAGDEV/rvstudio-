@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { editor } from 'monaco-editor';
+import { listen } from '@tauri-apps/api/event';
 import type { MenuActions } from '../menus/menuModel';
 import {
+  buildApi,
   errorMessage,
   isDesktop,
   pickFolder,
@@ -16,7 +18,12 @@ import {
   fileName,
   joinPath,
   parentPath,
+  type ActiveBuild,
+  type BuildCompleted,
+  type BuildKind,
+  type BuildOutputEvent,
   type CreateProjectRequest,
+  type Diagnostic,
   type CursorPosition,
   type EditorDocument,
   type FileEntry,
@@ -47,16 +54,23 @@ export function useIdeController() {
   const [collapseKey, setCollapseKey] = useState(0);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+  const [activeBuild, setActiveBuild] = useState<ActiveBuild | null>(null);
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const documentsRef = useRef<EditorDocument[]>([]);
   const settingsRef = useRef(settings);
   const workspaceRef = useRef(workspace);
+  const solutionRef = useRef(solution);
   const activePathRef = useRef(activePath);
+  const activeBuildRef = useRef(activeBuild);
+  const completedSessions = useRef(new Set<string>());
   const autosaveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const logId = useRef(0);
   settingsRef.current = settings;
   workspaceRef.current = workspace;
+  solutionRef.current = solution;
   activePathRef.current = activePath;
+  activeBuildRef.current = activeBuild;
 
   const log = useCallback((message: string, kind: OperationLog['kind'] = 'info') => {
     const entry: OperationLog = {
@@ -129,6 +143,42 @@ export function useIdeController() {
     };
   }, [applyWorkspace, log, reportError]);
 
+  useEffect(() => {
+    if (!isDesktop) return;
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+    Promise.all([
+      listen<BuildOutputEvent>('msv://build-output', (event) => {
+        const prefix = event.payload.sessionId.slice(0, 8);
+        log(`[${prefix}] ${event.payload.line}`, event.payload.stream === 'stderr' ? 'error' : 'info');
+      }),
+      listen<BuildCompleted>('msv://build-complete', (event) => {
+        const payload = event.payload;
+        const active = activeBuildRef.current?.session.id === payload.sessionId ? activeBuildRef.current : null;
+        if (active) {
+          activeBuildRef.current = null;
+          setActiveBuild(null);
+        } else {
+          completedSessions.current.add(payload.sessionId);
+        }
+        setDiagnostics(payload.diagnostics);
+        const label = active?.kind ?? 'build';
+        const result = payload.success ? 'completed successfully' : `failed with exit code ${payload.exitCode ?? 'unknown'}`;
+        log(`${label} ${result} in ${payload.durationMs} ms.`, payload.success ? 'success' : 'error');
+        setStatus(payload.success ? `${label} completed` : `${label} failed`);
+      }),
+    ])
+      .then((listeners) => {
+        if (disposed) listeners.forEach((unlisten) => unlisten());
+        else unlisteners.push(...listeners);
+      })
+      .catch(reportError);
+    return () => {
+      disposed = true;
+      unlisteners.forEach((unlisten) => unlisten());
+    };
+  }, [log, reportError]);
+
   const openFolder = useCallback(async () => {
     try {
       const path = await pickFolder('Open Folder');
@@ -161,7 +211,7 @@ export function useIdeController() {
     const existing = documentsRef.current.find((document) => document.path === path);
     if (existing) {
       selectDocument(path);
-      return;
+      return true;
     }
     try {
       setStatus(`Opening ${path}…`);
@@ -177,10 +227,29 @@ export function useIdeController() {
       selectDocument(path);
       setCursor({ line: 1, column: 1 });
       setStatus('Ready');
+      return true;
     } catch (reason) {
       reportError(reason);
+      return false;
     }
   }, [reportError, selectDocument, updateDocuments]);
+
+  const openDiagnostic = useCallback(async (diagnostic: Diagnostic) => {
+    let path = diagnostic.path.replace(/\\/g, '/');
+    const root = workspaceRef.current?.root.replace(/\\/g, '/');
+    if (root && path.startsWith(`${root}/`)) path = path.slice(root.length + 1);
+    const opened = await openFile(path);
+    if (!opened) return;
+    setTimeout(() => {
+      const instance = editorRef.current;
+      if (!instance) return;
+      const position = { lineNumber: diagnostic.line, column: diagnostic.column };
+      instance.setPosition(position);
+      instance.revealPositionInCenterIfOutsideViewport(position);
+      instance.focus();
+      setCursor({ line: diagnostic.line, column: diagnostic.column });
+    }, 80);
+  }, [openFile]);
 
   const saveDocument = useCallback(async (path: string): Promise<boolean> => {
     const document = documentsRef.current.find((item) => item.path === path);
@@ -288,6 +357,54 @@ export function useIdeController() {
     setStatus('Ready');
   }, []);
 
+  const getStartupProject = useCallback(() => {
+    const configured = settingsRef.current.startupProject;
+    const projects = solutionRef.current?.projects ?? [];
+    if (configured && (projects.length === 0 || projects.some((project) => parentPath(project.path) === configured))) {
+      return configured;
+    }
+    return projects[0] ? parentPath(projects[0].path) : '';
+  }, []);
+
+  const startBuild = useCallback(async (kind: BuildKind) => {
+    if (activeBuildRef.current) {
+      setNotice('A build is already running. Cancel it before starting another.');
+      return;
+    }
+    setDiagnostics([]);
+    try {
+      setStatus(`${kind} starting…`);
+      const session = await buildApi.start({
+        kind,
+        configuration: settingsRef.current.buildConfiguration,
+        projectPath: getStartupProject() || null,
+      });
+      if (completedSessions.current.has(session.id)) {
+        completedSessions.current.delete(session.id);
+        return;
+      }
+      const active = { session, kind };
+      activeBuildRef.current = active;
+      setActiveBuild(active);
+      log(`Started ${kind}: ${session.command}`);
+      setStatus(`${kind} running…`);
+    } catch (reason) {
+      reportError(reason);
+    }
+  }, [getStartupProject, log, reportError]);
+
+  const cancelBuild = useCallback(async () => {
+    const active = activeBuildRef.current;
+    if (!active) return;
+    try {
+      await buildApi.cancel(active.session.id);
+      log(`Cancellation requested for ${active.kind}.`);
+      setStatus(`Canceling ${active.kind}…`);
+    } catch (reason) {
+      reportError(reason);
+    }
+  }, [log, reportError]);
+
   const updateSettings = useCallback(async (next: Settings, persist = true): Promise<boolean> => {
     settingsRef.current = next;
     setSettings(next);
@@ -313,6 +430,14 @@ export function useIdeController() {
 
   const setTheme = useCallback((theme: Theme) => {
     void updateSettings({ ...settingsRef.current, theme });
+  }, [updateSettings]);
+
+  const setBuildConfiguration = useCallback((buildConfiguration: string) => {
+    void updateSettings({ ...settingsRef.current, buildConfiguration });
+  }, [updateSettings]);
+
+  const setStartupProject = useCallback((startupProject: string) => {
+    void updateSettings({ ...settingsRef.current, startupProject });
   }, [updateSettings]);
 
   const saveSettingsDialog = useCallback(async (next: Settings) => {
@@ -440,6 +565,7 @@ export function useIdeController() {
     toggleBottom: () => void updateSettings({ ...settingsRef.current, bottomPanelVisible: !settingsRef.current.bottomPanelVisible }),
     setTheme,
     openSettings: () => setDialog({ type: 'settings' }),
+    build: (kind) => void startBuild(kind),
     newFile: () => setDialog({ type: 'name', mode: 'newFile', parent: '' }),
     about: () => setDialog({ type: 'about' }),
   };
@@ -459,6 +585,9 @@ export function useIdeController() {
     collapseKey,
     dialog,
     notice,
+    diagnostics,
+    activeBuild,
+    startupProject: getStartupProject(),
     editorRef,
     menuActions,
     setDialog,
@@ -468,6 +597,11 @@ export function useIdeController() {
     openFolder,
     openSolution,
     openFile,
+    openDiagnostic,
+    startBuild,
+    cancelBuild,
+    setBuildConfiguration,
+    setStartupProject,
     saveActive,
     saveAll,
     closeDocument,

@@ -26,6 +26,8 @@ pub struct Settings {
     pub bottom_panel_visible: bool,
     pub right_panel_width: u16,
     pub bottom_panel_height: u16,
+    pub build_configuration: String,
+    pub startup_project: String,
 }
 
 impl Default for Settings {
@@ -43,6 +45,8 @@ impl Default for Settings {
             bottom_panel_visible: true,
             right_panel_width: 320,
             bottom_panel_height: 220,
+            build_configuration: "Debug".to_string(),
+            startup_project: String::new(),
         }
     }
 }

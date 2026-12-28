@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 import type {
+  BuildRequest,
+  BuildSession,
   CreatedProject,
   CreateProjectRequest,
   FileDocument,
@@ -83,6 +85,11 @@ export const settingsApi = {
   get: () => invokeDesktop<Settings>('get_settings'),
   update: (settings: Settings) =>
     invokeDesktop<Settings>('update_settings', { settings }),
+};
+
+export const buildApi = {
+  start: (request: BuildRequest) => invokeDesktop<BuildSession>('start_build', { request }),
+  cancel: (sessionId: string) => invokeDesktop<void>('cancel_build', { sessionId }),
 };
 
 export const windowApi = {

@@ -88,7 +88,7 @@ fn workspace_root(root: &Path) -> Result<PathBuf> {
     Ok(root)
 }
 
-fn resolve_existing(root: &Path, relative: &str) -> Result<PathBuf> {
+pub(crate) fn resolve_existing(root: &Path, relative: &str) -> Result<PathBuf> {
     let root = workspace_root(root)?;
     let candidate = root.join(normalize_relative(relative)?);
     let metadata = fs::symlink_metadata(&candidate)?;

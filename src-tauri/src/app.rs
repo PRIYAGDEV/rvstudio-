@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     path::PathBuf,
     sync::{Mutex, MutexGuard},
 };
@@ -31,6 +32,7 @@ pub struct Workspace {
 pub struct AppState {
     database: Mutex<Database>,
     workspace: Mutex<Option<Workspace>>,
+    build_processes: Mutex<HashMap<String, u32>>,
 }
 
 impl AppState {
@@ -38,6 +40,7 @@ impl AppState {
         Self {
             database: Mutex::new(database),
             workspace: Mutex::new(None),
+            build_processes: Mutex::new(HashMap::new()),
         }
     }
 
@@ -64,6 +67,31 @@ impl AppState {
             .map_err(|_| AppError::internal("The workspace lock is unavailable."))? =
             Some(workspace);
         Ok(())
+    }
+
+    pub fn register_build_process(&self, session_id: String, pid: u32) -> Result<()> {
+        self.build_processes
+            .lock()
+            .map_err(|_| AppError::internal("The build process lock is unavailable."))?
+            .insert(session_id, pid);
+        Ok(())
+    }
+
+    pub fn remove_build_process(&self, session_id: &str) -> Result<()> {
+        self.build_processes
+            .lock()
+            .map_err(|_| AppError::internal("The build process lock is unavailable."))?
+            .remove(session_id);
+        Ok(())
+    }
+
+    pub fn build_process(&self, session_id: &str) -> Result<u32> {
+        self.build_processes
+            .lock()
+            .map_err(|_| AppError::internal("The build process lock is unavailable."))?
+            .get(session_id)
+            .copied()
+            .ok_or_else(|| AppError::invalid("The build is no longer running."))
     }
 
     pub fn restore_workspace(&self) -> Result<()> {

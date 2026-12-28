@@ -15,6 +15,8 @@ export interface Settings {
   bottomPanelVisible: boolean;
   rightPanelWidth: number;
   bottomPanelHeight: number;
+  buildConfiguration: string;
+  startupProject: string;
 }
 
 export const defaultSettings: Settings = {
@@ -30,6 +32,8 @@ export const defaultSettings: Settings = {
   bottomPanelVisible: true,
   rightPanelWidth: 320,
   bottomPanelHeight: 220,
+  buildConfiguration: 'Debug',
+  startupProject: '',
 };
 
 export interface Workspace {
@@ -118,6 +122,48 @@ export interface OperationLog {
 export interface CursorPosition {
   line: number;
   column: number;
+}
+
+export type BuildKind = 'build' | 'rebuild' | 'clean' | 'run';
+
+export interface BuildRequest {
+  kind: BuildKind;
+  configuration: string;
+  projectPath: string | null;
+}
+
+export interface BuildSession {
+  id: string;
+  command: string;
+  cwd: string;
+}
+
+export interface BuildOutputEvent {
+  sessionId: string;
+  stream: 'stdout' | 'stderr';
+  line: string;
+}
+
+export interface Diagnostic {
+  path: string;
+  line: number;
+  column: number;
+  severity: 'error' | 'warning' | string;
+  message: string;
+}
+
+export interface BuildCompleted {
+  sessionId: string;
+  success: boolean;
+  exitCode: number | null;
+  diagnostics: Diagnostic[];
+  durationMs: number;
+  command: string;
+}
+
+export interface ActiveBuild {
+  session: BuildSession;
+  kind: BuildKind;
 }
 
 export function fileName(path: string): string {

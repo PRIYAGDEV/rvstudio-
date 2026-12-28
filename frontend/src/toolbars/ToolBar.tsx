@@ -1,11 +1,16 @@
 import type { FormEvent } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { isDesktop } from '../services/desktop';
+import { parentPath, type BuildKind, type SolutionProject } from '../state/types';
 
 interface ToolBarProps {
   hasWorkspace: boolean;
   hasDocument: boolean;
   hasDirty: boolean;
+  building: boolean;
+  configuration: string;
+  startupProject: string;
+  startupProjects: SolutionProject[];
   searchQuery: string;
   onSearchQuery: (query: string) => void;
   onSearch: (query: string) => void;
@@ -15,6 +20,10 @@ interface ToolBarProps {
   onSaveAll: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onConfiguration: (configuration: string) => void;
+  onStartupProject: (path: string) => void;
+  onBuild: (kind: BuildKind) => void;
+  onCancelBuild: () => void;
 }
 
 interface ToolButtonProps {
@@ -35,7 +44,7 @@ function ToolButton({ icon, label, onClick, disabled, unavailable }: ToolButtonP
       onClick={onClick}
     >
       <Icon name={icon} size={17} />
-      {unavailable && <span className="tool-unavailable-dot" />}
+      {unavailable && <span className="tool-unavailable-dot">N/I</span>}
     </button>
   );
 }
@@ -45,6 +54,7 @@ export function ToolBar(props: ToolBarProps) {
     event.preventDefault();
     if (props.searchQuery.trim()) props.onSearch(props.searchQuery.trim());
   };
+  const buildDisabled = !props.hasWorkspace || props.building;
   return (
     <div className="tool-bar" role="toolbar" aria-label="IDE toolbar">
       <ToolButton icon="new-file" label="New Project" onClick={props.onNewProject} />
@@ -55,21 +65,39 @@ export function ToolBar(props: ToolBarProps) {
       <ToolButton icon="undo" label="Undo" onClick={props.onUndo} disabled={!props.hasDocument} />
       <ToolButton icon="redo" label="Redo" onClick={props.onRedo} disabled={!props.hasDocument} />
       <span className="tool-separator" />
-      <select aria-label="Build configuration" disabled title="Build configurations — Not implemented">
+      <select
+        aria-label="Build configuration"
+        value={props.configuration}
+        disabled={!props.hasWorkspace || props.building}
+        title="Build configuration"
+        onChange={(event) => props.onConfiguration(event.target.value)}
+      >
         <option>Debug</option>
+        <option>Release</option>
       </select>
       <select aria-label="Build platform" disabled title="Build platforms — Not implemented">
         <option>Any CPU</option>
       </select>
-      <select aria-label="Startup project" disabled title="Startup project selection — Not implemented">
-        <option>Startup Project</option>
+      <select
+        aria-label="Startup project"
+        value={props.startupProject}
+        disabled={!props.hasWorkspace || props.building}
+        title="Startup project"
+        onChange={(event) => props.onStartupProject(event.target.value)}
+      >
+        <option value="">Current Folder</option>
+        {props.startupProjects.map((project) => {
+          const path = parentPath(project.path);
+          return <option value={path} key={project.projectGuid}>{project.name}</option>;
+        })}
       </select>
       <span className="tool-separator" />
-      <ToolButton icon="build" label="Build Solution" unavailable />
-      <ToolButton icon="refresh" label="Rebuild Solution" unavailable />
-      <ToolButton icon="trash" label="Clean Solution" unavailable />
+      <ToolButton icon="build" label="Build Solution" onClick={() => props.onBuild('build')} disabled={buildDisabled} />
+      <ToolButton icon="refresh" label="Rebuild Solution" onClick={() => props.onBuild('rebuild')} disabled={buildDisabled} />
+      <ToolButton icon="trash" label="Clean Solution" onClick={() => props.onBuild('clean')} disabled={buildDisabled} />
+      <ToolButton icon="close" label="Cancel Build" onClick={props.onCancelBuild} disabled={!props.building} />
       <ToolButton icon="debug" label="Start Debugging" unavailable />
-      <ToolButton icon="run" label="Start Without Debugging" unavailable />
+      <ToolButton icon="run" label="Start Without Debugging" onClick={() => props.onBuild('run')} disabled={buildDisabled} />
       <form className="tool-search" onSubmit={submit}>
         <Icon name="search" size={14} />
         <input

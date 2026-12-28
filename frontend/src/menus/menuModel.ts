@@ -1,4 +1,4 @@
-import type { Theme } from '../state/types';
+import type { BuildKind, Theme } from '../state/types';
 
 export interface MenuItem {
   id: string;
@@ -37,6 +37,7 @@ export interface MenuActions {
   toggleBottom: () => void;
   setTheme: (theme: Theme) => void;
   openSettings: () => void;
+  build: (kind: BuildKind) => void;
   newFile: () => void;
   about: () => void;
 }
@@ -45,6 +46,7 @@ interface MenuState {
   hasWorkspace: boolean;
   hasDocument: boolean;
   hasDirty: boolean;
+  building: boolean;
   explorerVisible: boolean;
   bottomVisible: boolean;
   theme: Theme;
@@ -131,9 +133,9 @@ export function createMenuModel(actions: MenuActions, state: MenuState): MenuDef
       id: 'build',
       label: 'Build',
       items: [
-        unavailable('build-solution', 'Build Solution', 'Ctrl+Shift+B'),
-        unavailable('rebuild-solution', 'Rebuild Solution'),
-        unavailable('clean-solution', 'Clean Solution'),
+        { id: 'build-solution', label: 'Build Solution', shortcut: 'Ctrl+Shift+B', action: () => actions.build('build'), disabled: !state.hasWorkspace || state.building },
+        { id: 'rebuild-solution', label: 'Rebuild Solution', action: () => actions.build('rebuild'), disabled: !state.hasWorkspace || state.building },
+        { id: 'clean-solution', label: 'Clean Solution', action: () => actions.build('clean'), disabled: !state.hasWorkspace || state.building },
       ],
     },
     {
@@ -141,7 +143,7 @@ export function createMenuModel(actions: MenuActions, state: MenuState): MenuDef
       label: 'Debug',
       items: [
         unavailable('start-debugging', 'Start Debugging', 'F5'),
-        unavailable('start-without-debugging', 'Start Without Debugging', 'Ctrl+F5'),
+        { id: 'start-without-debugging', label: 'Start Without Debugging', shortcut: 'Ctrl+F5', action: () => actions.build('run'), disabled: !state.hasWorkspace || state.building },
         unavailable('stop-debugging', 'Stop Debugging', 'Shift+F5'),
         unavailable('toggle-breakpoint', 'Toggle Breakpoint', 'F9'),
       ],

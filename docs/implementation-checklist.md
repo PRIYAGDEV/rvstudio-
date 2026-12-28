@@ -25,7 +25,7 @@
 ## Phase 3 — Menus, toolbars, panels, and window management
 
 - [x] Functional menus with unavailable actions clearly disabled.
-- [x] Functional toolbar actions; build-dependent selectors are disabled and labeled until Phase 7.
+- [x] Functional toolbar actions and build configuration/startup selectors; platform selection remains disabled.
 - [x] Panel visibility and layout persistence.
 
 ## Phase 4 — Filesystem and Solution Explorer
@@ -50,7 +50,15 @@
 
 ## Phase 7 — Build and run system
 
-- [ ] Toolchain detection, build/rebuild/clean/run, output capture, cancellation, and diagnostic navigation.
+- [x] Toolchain detection on PATH; no hardcoded compiler locations.
+- [x] Real build, rebuild, clean, and run process execution.
+- [x] Debug/Release configuration and startup-project selection.
+- [x] Streamed stdout/stderr, progress status, and Output auto-scroll.
+- [x] Cancellation using process groups on Unix and taskkill on Windows.
+- [x] Compiler diagnostic parsing and clickable source navigation.
+- [x] Real run tests for Rust, C, C++, Python, and JavaScript templates when toolchains are available.
+
+Limits: C/C++ currently supports one main source file; JavaScript clean/rebuild requires package scripts; platform selection and debugging remain unavailable.
 
 ## Phase 8 — Integrated terminal
 
@@ -71,13 +79,15 @@
 
 ## Phase 12 — Testing, optimization, and Windows packaging
 
-- [x] Rust unit tests, frontend type-check/build, dependency audit, and native smoke testing.
+- [x] Rust unit/integration tests, frontend type-check/build, dependency audit, and native smoke testing.
 - [ ] Broader integration tests, performance optimization, signed Windows packaging, and final acceptance validation.
 
 ## Latest verification
 
-- 10 Rust tests passed with the full desktop feature.
+- 16 Rust tests passed with the full desktop feature.
+- Real template runs passed for Rust, C, C++, Python, and JavaScript using detected toolchains.
+- Process-group cancellation test passed.
 - Frontend type-check and production build passed.
 - npm audit reported zero vulnerabilities.
 - Tauri release build without packaging passed.
-- Native smoke test verified launch, workspace restore, real explorer contents, Monaco editing, Ctrl+S save, Output logging, and on-disk changes.
+- Native smoke tests verified launch, workspace restore, explorer contents, Monaco editing/save, real Cargo build/run, streamed Output, and on-disk artifacts.

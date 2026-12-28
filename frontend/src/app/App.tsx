@@ -24,6 +24,7 @@ export default function App() {
     hasWorkspace: Boolean(ide.workspace),
     hasDocument: Boolean(activeDocument),
     hasDirty: ide.documents.some((document) => document.dirty),
+    building: Boolean(ide.activeBuild),
     explorerVisible: ide.settings.solutionExplorerVisible,
     bottomVisible: ide.settings.bottomPanelVisible,
     theme: ide.settings.theme,
@@ -42,6 +43,12 @@ export default function App() {
         event.preventDefault();
         if (event.shiftKey) void ide.saveAll();
         else ide.saveActive();
+      } else if (modifier && event.shiftKey && key === 'b') {
+        event.preventDefault();
+        void ide.startBuild('build');
+      } else if (modifier && key === 'f5') {
+        event.preventDefault();
+        void ide.startBuild('run');
       } else if (modifier && event.shiftKey && key === 'n') {
         event.preventDefault();
         ide.setDialog({ type: 'newProject' });
@@ -100,6 +107,10 @@ export default function App() {
         hasWorkspace={Boolean(ide.workspace)}
         hasDocument={Boolean(activeDocument)}
         hasDirty={ide.documents.some((document) => document.dirty)}
+        building={Boolean(ide.activeBuild)}
+        configuration={ide.settings.buildConfiguration}
+        startupProject={ide.startupProject}
+        startupProjects={ide.solution?.projects ?? []}
         searchQuery={ide.searchQuery}
         onSearchQuery={ide.setSearchQuery}
         onSearch={(query) => void ide.search(query)}
@@ -109,6 +120,10 @@ export default function App() {
         onSaveAll={() => void ide.saveAll()}
         onUndo={ide.undo}
         onRedo={ide.redo}
+        onConfiguration={ide.setBuildConfiguration}
+        onStartupProject={ide.setStartupProject}
+        onBuild={(kind) => void ide.startBuild(kind)}
+        onCancelBuild={() => void ide.cancelBuild()}
       />
       <div className="main-workspace">
         <ActivityBar
@@ -157,7 +172,15 @@ export default function App() {
               )}
             </div>
             {ide.settings.bottomPanelVisible && (
-              <BottomPanel logs={ide.logs} onClose={ide.menuActions.toggleBottom} onResizeStart={resizeBottom} />
+              <BottomPanel
+                logs={ide.logs}
+                diagnostics={ide.diagnostics}
+                building={Boolean(ide.activeBuild)}
+                onDiagnostic={(diagnostic) => void ide.openDiagnostic(diagnostic)}
+                onCancelBuild={() => void ide.cancelBuild()}
+                onClose={ide.menuActions.toggleBottom}
+                onResizeStart={resizeBottom}
+              />
             )}
           </main>
           {ide.settings.solutionExplorerVisible && (

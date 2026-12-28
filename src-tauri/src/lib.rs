@@ -1,4 +1,7 @@
+#![cfg_attr(not(feature = "desktop"), allow(dead_code))]
+
 mod app;
+mod build;
 #[cfg(feature = "desktop")]
 mod commands;
 mod database;
@@ -31,6 +34,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::current_workspace,
+            commands::build::start_build,
+            commands::build::cancel_build,
             commands::filesystem::open_folder,
             commands::filesystem::list_directory,
             commands::filesystem::read_file,

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
-import type { OperationLog } from '../state/types';
+import type { Diagnostic, OperationLog } from '../state/types';
 
 type PanelTab = 'errors' | 'output' | 'terminal' | 'package' | 'debug' | 'find' | 'git';
 
@@ -16,16 +16,26 @@ const tabs: { id: PanelTab; label: string; unavailable?: boolean }[] = [
 
 interface BottomPanelProps {
   logs: OperationLog[];
+  diagnostics: Diagnostic[];
+  building: boolean;
+  onDiagnostic: (diagnostic: Diagnostic) => void;
+  onCancelBuild: () => void;
   onClose: () => void;
   onResizeStart: (event: React.PointerEvent<HTMLDivElement>) => void;
 }
 
-export function BottomPanel({ logs, onClose, onResizeStart }: BottomPanelProps) {
+export function BottomPanel(props: BottomPanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('output');
+  const outputRef = useRef<HTMLDivElement>(null);
   const active = tabs.find((tab) => tab.id === activeTab)!;
+  useEffect(() => {
+    if (activeTab === 'output' && outputRef.current) {
+      outputRef.current.scrollTop = outputRef.current.scrollHeight;
+    }
+  }, [props.logs, activeTab]);
   return (
     <section className="bottom-panel" aria-label="Bottom tool windows">
-      <div className="panel-resize-horizontal" onPointerDown={onResizeStart} role="separator" aria-orientation="horizontal" />
+      <div className="panel-resize-horizontal" onPointerDown={props.onResizeStart} role="separator" aria-orientation="horizontal" />
       <div className="bottom-tab-strip">
         <div className="bottom-tabs" role="tablist">
           {tabs.map((tab) => (
@@ -38,19 +48,21 @@ export function BottomPanel({ logs, onClose, onResizeStart }: BottomPanelProps) 
               title={tab.unavailable ? `${tab.label} — Not implemented` : tab.label}
             >
               {tab.label}
+              {tab.id === 'errors' && props.diagnostics.length > 0 && <span className="diagnostic-count">{props.diagnostics.length}</span>}
               {tab.unavailable && <span className="tab-status-dot" />}
             </button>
           ))}
         </div>
-        <button className="panel-close" aria-label="Close bottom panel" onClick={onClose}>
+        {props.building && <button className="build-cancel" onClick={props.onCancelBuild}>Cancel Build</button>}
+        <button className="panel-close" aria-label="Close bottom panel" onClick={props.onClose}>
           <Icon name="close" size={14} />
         </button>
       </div>
       <div className="bottom-content">
         {activeTab === 'output' && (
-          <div className="output-log" role="log">
-            {logs.length === 0 && <div className="panel-empty">IDE operation output will appear here.</div>}
-            {logs.map((log) => (
+          <div ref={outputRef} className="output-log" role="log">
+            {props.logs.length === 0 && <div className="panel-empty">IDE and build output will appear here.</div>}
+            {props.logs.map((log) => (
               <div className={`output-line ${log.kind}`} key={log.id}>
                 <span>{log.time}</span>
                 <span>{log.message}</span>
@@ -59,10 +71,29 @@ export function BottomPanel({ logs, onClose, onResizeStart }: BottomPanelProps) 
           </div>
         )}
         {activeTab === 'errors' && (
-          <div className="panel-empty">
-            <Icon name="info" size={18} />
-            <span>Language servers are not connected. Diagnostics are not implemented yet.</span>
-          </div>
+          props.diagnostics.length === 0 ? (
+            <div className="panel-empty">
+              <Icon name="info" size={18} />
+              <span>No build diagnostics. Language servers are not connected; LSP diagnostics are not implemented yet.</span>
+            </div>
+          ) : (
+            <div className="diagnostic-list" role="table" aria-label="Build diagnostics">
+              {props.diagnostics.map((diagnostic, index) => (
+                <button
+                  className="diagnostic-row"
+                  role="row"
+                  key={`${diagnostic.path}-${diagnostic.line}-${diagnostic.column}-${index}`}
+                  onClick={() => props.onDiagnostic(diagnostic)}
+                  title="Open diagnostic location"
+                >
+                  <span className={diagnostic.severity === 'warning' ? 'diagnostic-warning' : 'diagnostic-error'}>{diagnostic.severity}</span>
+                  <span>{diagnostic.path}</span>
+                  <span>{diagnostic.line}:{diagnostic.column}</span>
+                  <span>{diagnostic.message}</span>
+                </button>
+              ))}
+            </div>
+          )
         )}
         {active.unavailable && activeTab !== 'errors' && activeTab !== 'output' && (
           <div className="panel-empty">
