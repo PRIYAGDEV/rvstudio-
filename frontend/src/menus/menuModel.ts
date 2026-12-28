@@ -1,4 +1,4 @@
-import type { BuildKind, Theme } from '../state/types';
+import type { BuildKind, DebugAction, Theme } from '../state/types';
 
 export interface MenuItem {
   id: string;
@@ -38,6 +38,10 @@ export interface MenuActions {
   setTheme: (theme: Theme) => void;
   openSettings: () => void;
   build: (kind: BuildKind) => void;
+  startDebug: () => void;
+  stopDebug: () => void;
+  debugAction: (action: DebugAction) => void;
+  toggleBreakpoint: () => void;
   newFile: () => void;
   about: () => void;
 }
@@ -47,6 +51,8 @@ interface MenuState {
   hasDocument: boolean;
   hasDirty: boolean;
   building: boolean;
+  debugging: boolean;
+  debugPaused: boolean;
   explorerVisible: boolean;
   bottomVisible: boolean;
   theme: Theme;
@@ -142,10 +148,17 @@ export function createMenuModel(actions: MenuActions, state: MenuState): MenuDef
       id: 'debug',
       label: 'Debug',
       items: [
-        unavailable('start-debugging', 'Start Debugging', 'F5'),
-        { id: 'start-without-debugging', label: 'Start Without Debugging', shortcut: 'Ctrl+F5', action: () => actions.build('run'), disabled: !state.hasWorkspace || state.building },
-        unavailable('stop-debugging', 'Stop Debugging', 'Shift+F5'),
-        unavailable('toggle-breakpoint', 'Toggle Breakpoint', 'F9'),
+        { id: 'start-debugging', label: 'Start Debugging', shortcut: 'F5', action: actions.startDebug, disabled: !state.hasWorkspace || state.debugging || state.building },
+        { id: 'start-without-debugging', label: 'Start Without Debugging', shortcut: 'Ctrl+F5', action: () => actions.build('run'), disabled: !state.hasWorkspace || state.building || state.debugging },
+        { id: 'stop-debugging', label: 'Stop Debugging', shortcut: 'Shift+F5', action: actions.stopDebug, disabled: !state.debugging },
+        separator('debug-separator'),
+        { id: 'continue', label: 'Continue', shortcut: 'F5', action: () => actions.debugAction('continue'), disabled: !state.debugPaused },
+        { id: 'step-over', label: 'Step Over', shortcut: 'F10', action: () => actions.debugAction('next'), disabled: !state.debugPaused },
+        { id: 'step-into', label: 'Step Into', shortcut: 'F11', action: () => actions.debugAction('stepIn'), disabled: !state.debugPaused },
+        { id: 'step-out', label: 'Step Out', shortcut: 'Shift+F11', action: () => actions.debugAction('stepOut'), disabled: !state.debugPaused },
+        { id: 'pause', label: 'Pause', action: () => actions.debugAction('pause'), disabled: !state.debugging || state.debugPaused },
+        separator('debug-separator-2'),
+        { id: 'toggle-breakpoint', label: 'Toggle Breakpoint', shortcut: 'F9', action: actions.toggleBreakpoint, disabled: !state.hasDocument },
       ],
     },
     {

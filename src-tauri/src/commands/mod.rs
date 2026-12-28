@@ -1,4 +1,5 @@
 pub mod build;
+pub mod debugger;
 pub mod filesystem;
 pub mod projects;
 pub mod settings;

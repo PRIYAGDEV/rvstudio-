@@ -25,6 +25,8 @@ export default function App() {
     hasDocument: Boolean(activeDocument),
     hasDirty: ide.documents.some((document) => document.dirty),
     building: Boolean(ide.activeBuild),
+    debugging: Boolean(ide.debugger.debug.session),
+    debugPaused: ide.debugger.debug.status === 'paused',
     explorerVisible: ide.settings.solutionExplorerVisible,
     bottomVisible: ide.settings.bottomPanelVisible,
     theme: ide.settings.theme,
@@ -39,7 +41,26 @@ export default function App() {
       if (ide.dialog) return;
       const modifier = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
-      if (modifier && key === 's') {
+      if (!modifier && event.shiftKey && key === 'f5') {
+        event.preventDefault();
+        void ide.debugger.stopDebug();
+      } else if (!modifier && key === 'f5') {
+        event.preventDefault();
+        if (ide.debugger.debug.session) void ide.debugger.debugAction('continue');
+        else void ide.debugger.startDebug();
+      } else if (!modifier && key === 'f9') {
+        event.preventDefault();
+        ide.debugger.toggleActiveBreakpoint();
+      } else if (!modifier && key === 'f10') {
+        event.preventDefault();
+        void ide.debugger.debugAction('next');
+      } else if (!modifier && event.shiftKey && key === 'f11') {
+        event.preventDefault();
+        void ide.debugger.debugAction('stepOut');
+      } else if (!modifier && key === 'f11') {
+        event.preventDefault();
+        void ide.debugger.debugAction('stepIn');
+      } else if (modifier && key === 's') {
         event.preventDefault();
         if (event.shiftKey) void ide.saveAll();
         else ide.saveActive();
@@ -108,6 +129,8 @@ export default function App() {
         hasDocument={Boolean(activeDocument)}
         hasDirty={ide.documents.some((document) => document.dirty)}
         building={Boolean(ide.activeBuild)}
+        debugging={Boolean(ide.debugger.debug.session)}
+        debugPaused={ide.debugger.debug.status === 'paused'}
         configuration={ide.settings.buildConfiguration}
         startupProject={ide.startupProject}
         startupProjects={ide.solution?.projects ?? []}
@@ -124,6 +147,9 @@ export default function App() {
         onStartupProject={ide.setStartupProject}
         onBuild={(kind) => void ide.startBuild(kind)}
         onCancelBuild={() => void ide.cancelBuild()}
+        onStartDebug={() => void ide.debugger.startDebug()}
+        onStopDebug={() => void ide.debugger.stopDebug()}
+        onDebugAction={(action) => void ide.debugger.debugAction(action)}
       />
       <div className="main-workspace">
         <ActivityBar
@@ -161,6 +187,9 @@ export default function App() {
                   onClose={ide.closeDocument}
                   onTogglePin={ide.togglePin}
                   onCursor={ide.setCursor}
+                  breakpoints={ide.debugger.breakpoints.filter((breakpoint) => breakpoint.path === ide.activePath).map((breakpoint) => breakpoint.line)}
+                  currentLine={ide.debugger.currentLine}
+                  onToggleBreakpoint={(path, line) => void ide.debugger.toggleBreakpoint(path, line)}
                 />
               ) : (
                 <StartPage
@@ -176,8 +205,13 @@ export default function App() {
                 logs={ide.logs}
                 diagnostics={ide.diagnostics}
                 building={Boolean(ide.activeBuild)}
+                debug={ide.debugger.debug}
                 onDiagnostic={(diagnostic) => void ide.openDiagnostic(diagnostic)}
                 onCancelBuild={() => void ide.cancelBuild()}
+                onSelectFrame={(frame) => void ide.debugger.selectFrame(frame)}
+                onAddWatch={ide.debugger.addWatch}
+                onRemoveWatch={ide.debugger.removeWatch}
+                onEvaluateConsole={ide.debugger.evaluateConsole}
                 onClose={ide.menuActions.toggleBottom}
                 onResizeStart={resizeBottom}
               />

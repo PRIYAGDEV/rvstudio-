@@ -20,6 +20,7 @@ export type IconName =
   | 'new-file'
   | 'open'
   | 'output'
+  | 'pause'
   | 'pin'
   | 'redo'
   | 'refresh'
@@ -62,6 +63,7 @@ export function Icon({ name, size = 16, ...props }: IconProps) {
     'new-file': <><path d="M4 2h5l3 3v9H4zM9 2v4h3M8 7v5M5.5 9.5h5" /></>,
     open: <><path d="M2 4h5l1 2h6v7H2zM5 9h7M9 6l3 3-3 3" /></>,
     output: <><path d="M3 3h10v10H3zM5 6l2 2-2 2m3 0h3" /></>,
+    pause: <><path d="M5 3v10M11 3v10" strokeWidth="2.5" /></>,
     pin: <><path d="m5 3 6 0 1 4-2 2v4H6V9L4 7zM8 13v2" /></>,
     redo: <><path d="M6 5h5a3 3 0 0 1 0 6H7M6 5l3-3M6 5l3 3" /></>,
     refresh: <><path d="M13 6a5 5 0 1 0 0 5M13 2v4H9" /></>,

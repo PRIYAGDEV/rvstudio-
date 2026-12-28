@@ -1,9 +1,9 @@
 import Editor, { type BeforeMount, type OnMount } from '@monaco-editor/react';
-import { useEffect, type MutableRefObject } from 'react';
+import { useEffect, useRef, type MutableRefObject } from 'react';
 import type { editor } from 'monaco-editor';
 import { Icon } from '../components/Icon';
 import type { CursorPosition, EditorDocument, Settings } from '../state/types';
-import './monaco';
+import { monaco } from './monaco';
 
 interface EditorAreaProps {
   documents: EditorDocument[];
@@ -15,6 +15,9 @@ interface EditorAreaProps {
   onClose: (path: string) => void;
   onTogglePin: (path: string) => void;
   onCursor: (position: CursorPosition) => void;
+  breakpoints: number[];
+  currentLine?: number;
+  onToggleBreakpoint: (path: string, line: number) => void;
 }
 
 const themeNames = {
@@ -30,13 +33,42 @@ function languageName(language: string): string {
   return language;
 }
 
+function debugDecorations(props: EditorAreaProps): editor.IModelDeltaDecoration[] {
+  const decorations: editor.IModelDeltaDecoration[] = props.breakpoints.map((line) => ({
+    range: new monaco.Range(line, 1, line, 1),
+    options: {
+      isWholeLine: false,
+      glyphMarginClassName: 'msv-breakpoint-glyph',
+      glyphMarginHoverMessage: { value: 'Breakpoint' },
+    },
+  }));
+  if (props.currentLine) {
+    decorations.push({
+      range: new monaco.Range(props.currentLine, 1, props.currentLine, 1),
+      options: {
+        isWholeLine: true,
+        className: 'msv-debug-current-line',
+        glyphMarginClassName: 'msv-debug-current-glyph',
+      },
+    });
+  }
+  return decorations;
+}
+
 export function EditorArea(props: EditorAreaProps) {
+  const propsRef = useRef(props);
+  const decorationsRef = useRef<editor.IEditorDecorationsCollection | null>(null);
+  propsRef.current = props;
   const active = props.documents.find((document) => document.path === props.activePath);
   const ordered = [...props.documents].sort((left, right) => Number(right.pinned) - Number(left.pinned));
 
   useEffect(() => {
     props.editorRef.current?.focus();
   }, [props.activePath, props.editorRef]);
+
+  useEffect(() => {
+    decorationsRef.current?.set(debugDecorations(props));
+  }, [props.breakpoints, props.currentLine, props.activePath]);
 
   const beforeMount: BeforeMount = (instance) => {
     instance.editor.defineTheme('msv-dark', {
@@ -72,6 +104,14 @@ export function EditorArea(props: EditorAreaProps) {
 
   const onMount: OnMount = (instance) => {
     props.editorRef.current = instance;
+    decorationsRef.current = instance.createDecorationsCollection();
+    decorationsRef.current.set(debugDecorations(propsRef.current));
+    instance.onMouseDown((event) => {
+      if (event.target.type === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN && event.target.position) {
+        event.event.preventDefault();
+        propsRef.current.onToggleBreakpoint(propsRef.current.activePath, event.target.position.lineNumber);
+      }
+    });
     instance.onDidChangeCursorPosition((event) => {
       props.onCursor({ line: event.position.lineNumber, column: event.position.column });
     });
@@ -138,6 +178,8 @@ export function EditorArea(props: EditorAreaProps) {
             wordWrap: props.settings.wordWrap ? 'on' : 'off',
             minimap: { enabled: true, showSlider: 'mouseover' },
             lineNumbers: 'on',
+            glyphMargin: true,
+            lineNumbersMinChars: 4,
             folding: true,
             foldingHighlight: true,
             showFoldingControls: 'mouseover',
