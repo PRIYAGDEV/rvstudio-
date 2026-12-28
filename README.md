@@ -41,10 +41,11 @@ Implemented:
    python -m pip install debugpy
    ```
 
-2. Open `main.py`, place the cursor on a line, and press **F9** or click the editor glyph margin to set a breakpoint.
-3. Press **F5** or choose **Debug > Start Debugging**. For Rust, C, and C++, build the selected configuration first. JavaScript uses `index.js` and requires JS Debug.
-4. When execution pauses, open the **Locals**, **Call Stack**, **Watch 1**, and **Debug Console** bottom tabs. Watch and console expressions are evaluated by the adapter against the selected stack frame.
-5. Use **F10** to step over, **F11** to step into, **Shift+F11** to step out, **F5** to continue, and **Shift+F5** to stop.
+2. Open the source file you want to debug—for the Python workflow, `main.py`—and save it with **Ctrl+S**.
+3. Place the cursor on a line and press **F9** or click the editor glyph margin to set a breakpoint.
+4. Press **F5** or choose **Debug > Start Debugging**. For Rust, C, and C++, build the selected configuration first. JavaScript uses `index.js` and requires JS Debug.
+5. When execution pauses, open the **Locals**, **Call Stack**, **Watch 1**, and **Debug Console** bottom tabs. Watch and console expressions are evaluated by the adapter against the selected stack frame.
+6. Use **F10** to step over, **F11** to step into, **Shift+F11** to step out, **F5** to continue, and **Shift+F5** to stop.
 
 If an adapter is not detected, install it using the requirements below or configure its executable and arguments in **Options**.
 
