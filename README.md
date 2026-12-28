@@ -33,6 +33,23 @@ Implemented:
 
 ## Debugger
 
+### Quick start
+
+1. Open a project folder. For the verified Python workflow, use `main.py` as the entry point and install `debugpy`:
+
+   ```bash
+   python -m pip install debugpy
+   ```
+
+2. Open `main.py`, place the cursor on a line, and press **F9** or click the editor glyph margin to set a breakpoint.
+3. Press **F5** or choose **Debug > Start Debugging**. For Rust, C, and C++, build the selected configuration first. JavaScript uses `index.js` and requires JS Debug.
+4. When execution pauses, open the **Locals**, **Call Stack**, **Watch 1**, and **Debug Console** bottom tabs. Watch and console expressions are evaluated by the adapter against the selected stack frame.
+5. Use **F10** to step over, **F11** to step into, **Shift+F11** to step out, **F5** to continue, and **Shift+F5** to stop.
+
+If an adapter is not detected, install it using the requirements below or configure its executable and arguments in **Options**.
+
+### Adapter details
+
 - The Rust backend speaks the Debug Adapter Protocol using Content-Length-framed messages, routed requests, asynchronous events, and real adapter output. It does not fabricate stack frames, variables, watch values, or console results.
 - Python launches `main.py` through `debugpy`. Install it with `python -m pip install debugpy` if the automatic module check fails.
 - Rust, C, and C++ launch an already-built binary through `lldb-dap`, `lldb-vscode`, or `codelldb`. Build in the selected Debug or Release configuration first.
