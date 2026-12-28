@@ -39,6 +39,7 @@ pub fn run() {
             commands::filesystem::create_folder,
             commands::filesystem::rename_path,
             commands::filesystem::delete_path,
+            commands::filesystem::search_files,
             commands::projects::list_project_templates,
             commands::projects::create_project,
             commands::solutions::open_solution,

@@ -81,3 +81,9 @@ pub fn delete_path(state: State<'_, AppState>, path: String) -> Result<()> {
     let workspace = state.workspace()?;
     filesystem::delete_path(&workspace.root, &path)
 }
+
+#[tauri::command]
+pub fn search_files(state: State<'_, AppState>, query: String) -> Result<Vec<FileEntry>> {
+    let workspace = state.workspace()?;
+    filesystem::search_files(&workspace.root, &query, 200)
+}

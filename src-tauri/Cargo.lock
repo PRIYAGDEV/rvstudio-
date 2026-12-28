@@ -1752,6 +1752,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.27",
  "uuid",
+ "walkdir",
 ]
 
 [[package]]

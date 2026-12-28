@@ -4,40 +4,52 @@ A native Windows desktop IDE inspired by Microsoft Visual Studio 2022. The appli
 
 ## Current status
 
-Phase 1 is implemented and verified. This is a foundation, not yet a complete IDE. Later phases remain in progress; see [the implementation checklist](docs/implementation-checklist.md) for exact status.
+The project foundation, Visual Studio-style shell, workspace explorer, project wizard, and Monaco editing workflow are implemented and verified. This is not yet a complete IDE: build/run, filesystem watching, LSP diagnostics, terminal, debugging, Git, and extensions remain unimplemented and are explicitly marked in the UI. See [the implementation checklist](docs/implementation-checklist.md) for exact status.
 
-Implemented in Phase 1:
+Implemented:
 
-- Tauri 2 desktop shell configuration for Windows 10 and Windows 11 x64.
-- React + TypeScript + Vite frontend with Monaco Editor dependencies.
-- Modular Rust services for application state, filesystem, projects, solutions, settings, and persistence.
-- Workspace-relative file reading, writing, creation, renaming, deletion, and directory listing with traversal and symlink protections.
-- UTF-8 text file language detection for the initial supported languages.
-- Real project templates for Rust console, Rust library, C, C++, Python, JavaScript, and empty projects.
+- Tauri 2 desktop configuration for Windows 10 and Windows 11 x64, native dialogs, window controls, and application icons.
+- Dense dark, light, and blue Visual Studio-inspired themes with resizable docked panels and SQLite-persisted layout preferences.
+- Title bar, all requested menu categories, toolbar, activity bar, document tabs, bottom tool windows, and status bar.
+- Unavailable actions are disabled and labeled as not implemented; no simulated build, debugger, terminal, Git, or diagnostics output is shown.
+- Safe workspace-relative file reading, writing, creation, renaming, deletion, directory listing, and recursive file search.
+- Lazy Solution Explorer with context menus, solution/project nodes, refresh, collapse, and search results.
+- Real project templates for Rust console, Rust library, C, C++, Python, JavaScript, and empty projects, plus a New Project wizard.
 - Visual Studio `.sln` creation and parsing. Solutions and folders are distinct workspace kinds.
-- SQLite persistence for settings and the restorable workspace.
-- Native dialog permissions and application icons.
+- Monaco multi-tab editing with local workers, syntax highlighting, minimap, folding, find/replace, multi-cursor support, pin/close controls, dirty indicators, save/save all, autosave, and editor preferences.
+- SQLite persistence for settings, panel layout, and the restorable workspace.
 
 ## Architecture
 
 ```text
-frontend/                 React components, editor, panels, styles, and services
+frontend/                 React components, editor, panels, dialogs, styles, and services
   src/
+    app/                  Application composition and start page
+    components/           Shared chrome and icons
+    dialogs/              Project, settings, name, and confirmation dialogs
+    editor/               Monaco setup and document editor
+    explorer/             Lazy Solution Explorer
+    menus/                Menu model and menu bar
+    panels/               Activity and bottom panels
+    services/             Typed Tauri command boundary
+    state/                Shared types and IDE controller
+    themes/               Dark, light, and blue theme variables
+    toolbars/             IDE toolbar
 src-tauri/
   src/
     commands/             Tauri command boundary
     app.rs                Workspace and managed application state
     database.rs           SQLite connection and schema
     error.rs              Shared error type
-    filesystem.rs         Safe workspace-relative filesystem service
-    projects.rs           Project templates and project generation
+    filesystem.rs         Safe filesystem and search services
+    projects.rs           Project templates and generation
     settings.rs           Persistent IDE preferences
     solutions.rs          Solution creation and parsing
   capabilities/           Tauri permission capabilities
   tauri.conf.json         Desktop window, build, and bundle configuration
 ```
 
-Application logic belongs in Rust. The frontend invokes typed Tauri commands and does not simulate filesystem, build, debugger, or language-server behavior.
+Application logic belongs in Rust. The frontend invokes typed Tauri commands and does not simulate filesystem, build, debugger, terminal, or language-server behavior.
 
 ## Prerequisites
 
@@ -67,13 +79,21 @@ npm audit --audit-level=high
 cargo test --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml --no-default-features
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
+npm run tauri build -- --no-bundle
 ```
 
-Phase 1 verification result: full desktop tests passed (9 tests), core tests passed, frontend type-check and production build passed, and npm reported zero vulnerabilities.
+Current verification results:
+
+- Full desktop Rust tests: 10 passed.
+- Frontend type-check and production build: passed.
+- npm audit: zero vulnerabilities.
+- Tauri release build without packaging: passed.
+- Native virtual-display smoke test: application launch, workspace restore, real Solution Explorer contents, Monaco opening/editing, Ctrl+S save, dirty-state update, Output logging, and on-disk verification passed.
 
 ## Safety and functionality policy
 
 - Filesystem commands accept workspace-relative paths and reject traversal, absolute-path escape, and symbolic-link targets.
 - Project creation uses create-new semantics and cleans up partial output on failure.
-- Missing features must be disabled or labeled as not implemented in the UI.
+- Save responses preserve edits made while a save is in flight.
+- Missing features are disabled or labeled as not implemented in the UI.
 - Build output, diagnostics, debugger values, and terminal output must come from real processes and adapters.

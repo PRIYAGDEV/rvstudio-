@@ -5,6 +5,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use walkdir::WalkDir;
 
 use crate::error::{AppError, Result};
 
@@ -186,7 +187,7 @@ pub fn read_file(root: &Path, relative: &str) -> Result<FileDocument> {
             "Files larger than 10 MB cannot be opened.",
         ));
     }
-    let content = fs::read_to_string(&path)
+    let content = String::from_utf8(fs::read(&path)?)
         .map_err(|_| AppError::invalid("Only UTF-8 text files can be opened."))?;
     Ok(FileDocument {
         path: relative_path(&root, &path)?,
@@ -216,12 +217,24 @@ pub fn write_file(root: &Path, relative: &str, content: &str) -> Result<FileDocu
 
 pub fn create_file(root: &Path, relative: &str, content: &str) -> Result<FileDocument> {
     let root = workspace_root(root)?;
+    if content.len() as u64 > MAX_FILE_BYTES {
+        return Err(AppError::invalid(
+            "Files larger than 10 MB cannot be created.",
+        ));
+    }
     let path = resolve_new(&root, relative)?;
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&path)?;
-    file.write_all(content.as_bytes())?;
+    if let Err(error) = file
+        .write_all(content.as_bytes())
+        .and_then(|_| file.flush())
+    {
+        drop(file);
+        let _ = fs::remove_file(&path);
+        return Err(error.into());
+    }
     Ok(FileDocument {
         path: relative_path(&root, &path)?,
         content: content.to_string(),
@@ -238,6 +251,13 @@ pub fn create_folder(root: &Path, relative: &str) -> Result<FileEntry> {
 
 pub fn rename_path(root: &Path, relative: &str, new_name: &str) -> Result<FileEntry> {
     let root = workspace_root(root)?;
+    let mut components = Path::new(new_name).components();
+    if !matches!(
+        (components.next(), components.next()),
+        (Some(Component::Normal(_)), None)
+    ) {
+        return Err(AppError::invalid("Enter one valid file or folder name."));
+    }
     let source = resolve_existing(&root, relative)?;
     if source == root {
         return Err(AppError::invalid("The workspace root cannot be renamed."));
@@ -267,6 +287,49 @@ pub fn delete_path(root: &Path, relative: &str) -> Result<()> {
         fs::remove_file(path)?;
     }
     Ok(())
+}
+
+pub fn search_files(root: &Path, query: &str, limit: usize) -> Result<Vec<FileEntry>> {
+    let root = workspace_root(root)?;
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return Ok(Vec::new());
+    }
+    let limit = limit.clamp(1, 200);
+    let mut matches = Vec::new();
+    let walker = WalkDir::new(&root)
+        .follow_links(false)
+        .into_iter()
+        .filter_entry(|entry| {
+            if entry.depth() == 0 || entry.file_type().is_symlink() {
+                return entry.depth() == 0;
+            }
+            if entry.file_type().is_dir() {
+                let name = entry.file_name().to_string_lossy();
+                return !matches!(
+                    name.as_ref(),
+                    ".git" | ".vs" | "target" | "node_modules" | "bin" | "obj" | "dist"
+                );
+            }
+            true
+        });
+    for item in walker {
+        let item = item.map_err(|error| AppError::internal(error.to_string()))?;
+        if !item.file_type().is_file() {
+            continue;
+        }
+        let path = item.path();
+        let relative = relative_path(&root, path)?;
+        let name = item.file_name().to_string_lossy();
+        if name.to_lowercase().contains(&query) || relative.to_lowercase().contains(&query) {
+            matches.push(entry(&root, path)?);
+            if matches.len() >= limit {
+                break;
+            }
+        }
+    }
+    matches.sort_by(|left, right| left.path.cmp(&right.path));
+    Ok(matches)
 }
 
 #[cfg(test)]
@@ -313,5 +376,19 @@ mod tests {
         let entries = list_directory(root, "").unwrap();
         assert_eq!(entries[0].kind, EntryKind::Directory);
         assert_eq!(entries[1].kind, EntryKind::File);
+    }
+
+    #[test]
+    fn search_matches_real_files_and_skips_excluded_directories() {
+        let directory = tempdir().unwrap();
+        let root = directory.path();
+        create_folder(root, "src").unwrap();
+        create_folder(root, "node_modules").unwrap();
+        create_file(root, "src/main.rs", "fn main() {}\n").unwrap();
+        create_file(root, "node_modules/main.js", "ignored").unwrap();
+        let matches = search_files(root, "main", 20).unwrap();
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].path, "src/main.rs");
+        assert!(search_files(root, "", 20).unwrap().is_empty());
     }
 }

@@ -22,6 +22,10 @@ pub struct Settings {
     pub autosave: bool,
     pub restore_workspace: bool,
     pub terminal_shell: String,
+    pub solution_explorer_visible: bool,
+    pub bottom_panel_visible: bool,
+    pub right_panel_width: u16,
+    pub bottom_panel_height: u16,
 }
 
 impl Default for Settings {
@@ -35,6 +39,10 @@ impl Default for Settings {
             autosave: false,
             restore_workspace: true,
             terminal_shell: "PowerShell".to_string(),
+            solution_explorer_visible: true,
+            bottom_panel_visible: true,
+            right_panel_width: 320,
+            bottom_panel_height: 220,
         }
     }
 }
