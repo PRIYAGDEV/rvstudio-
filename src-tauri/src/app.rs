@@ -12,6 +12,7 @@ use crate::{
     debugger::DebugCommand,
     error::{AppError, Result},
     settings::Settings,
+    terminal::TerminalHandle,
 };
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -36,6 +37,7 @@ pub struct AppState {
     workspace: Mutex<Option<Workspace>>,
     build_processes: Mutex<HashMap<String, u32>>,
     debug_sessions: Mutex<HashMap<String, UnboundedSender<DebugCommand>>>,
+    terminal_sessions: Mutex<HashMap<String, TerminalHandle>>,
 }
 
 impl AppState {
@@ -45,6 +47,7 @@ impl AppState {
             workspace: Mutex::new(None),
             build_processes: Mutex::new(HashMap::new()),
             debug_sessions: Mutex::new(HashMap::new()),
+            terminal_sessions: Mutex::new(HashMap::new()),
         }
     }
 
@@ -128,6 +131,31 @@ impl AppState {
             .get(session_id)
             .cloned()
             .ok_or_else(|| AppError::invalid("The debug session is no longer running."))
+    }
+
+    pub fn register_terminal(&self, session_id: String, handle: TerminalHandle) -> Result<()> {
+        self.terminal_sessions
+            .lock()
+            .map_err(|_| AppError::internal("The terminal session lock is unavailable."))?
+            .insert(session_id, handle);
+        Ok(())
+    }
+
+    pub fn remove_terminal(&self, session_id: &str) -> Result<Option<TerminalHandle>> {
+        Ok(self
+            .terminal_sessions
+            .lock()
+            .map_err(|_| AppError::internal("The terminal session lock is unavailable."))?
+            .remove(session_id))
+    }
+
+    pub fn terminal(&self, session_id: &str) -> Result<TerminalHandle> {
+        self.terminal_sessions
+            .lock()
+            .map_err(|_| AppError::internal("The terminal session lock is unavailable."))?
+            .get(session_id)
+            .cloned()
+            .ok_or_else(|| AppError::invalid("The terminal is no longer running."))
     }
 
     pub fn restore_workspace(&self) -> Result<()> {

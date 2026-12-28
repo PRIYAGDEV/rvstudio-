@@ -11,6 +11,7 @@ mod filesystem;
 mod projects;
 mod settings;
 mod solutions;
+mod terminal;
 
 #[cfg(feature = "desktop")]
 use tauri::Manager;
@@ -55,6 +56,10 @@ pub fn run() {
             commands::solutions::read_solution,
             commands::settings::get_settings,
             commands::settings::update_settings,
+            commands::terminal::start_terminal,
+            commands::terminal::write_terminal,
+            commands::terminal::resize_terminal,
+            commands::terminal::close_terminal,
         ])
         .run(tauri::generate_context!())
         .expect("error while running My Visual Studio");

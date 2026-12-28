@@ -23,7 +23,9 @@ desktop = ["dep:tauri", "dep:tauri-plugin-dialog"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+base64 = "0.22"
 dunce = "1"
+portable-pty = "0.9"
 regex = "1"
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }

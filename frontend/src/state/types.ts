@@ -128,6 +128,72 @@ export interface CursorPosition {
   column: number;
 }
 
+export type BottomPanelTab =
+  | 'errors'
+  | 'output'
+  | 'locals'
+  | 'callstack'
+  | 'watch'
+  | 'debug'
+  | 'terminal'
+  | 'package'
+  | 'find'
+  | 'git';
+
+export type TerminalShell = 'PowerShell' | 'Command Prompt' | 'Bash';
+export type TerminalStatus = 'running' | 'exited';
+
+export interface TerminalStartRequest {
+  shell: TerminalShell;
+  rows: number;
+  cols: number;
+}
+
+export interface TerminalSession {
+  id: string;
+  shell: TerminalShell;
+  cwd: string;
+  pid: number;
+  rows: number;
+  cols: number;
+}
+
+export interface TerminalEvent {
+  sessionId: string;
+  kind: 'output' | 'exit' | 'error';
+  data?: string;
+  exitCode?: number;
+  signal?: string;
+  message?: string;
+}
+
+export interface TerminalOutputChunk {
+  id: number;
+  data: string;
+}
+
+export interface TerminalTab {
+  session: TerminalSession;
+  status: TerminalStatus;
+  output: TerminalOutputChunk[];
+  exitCode: number | null;
+  signal: string | null;
+  error?: string;
+}
+
+export interface TerminalController {
+  terminals: TerminalTab[];
+  activeTerminalId: string | null;
+  focusRequest: number;
+  selectTerminal: (id: string) => void;
+  focusActive: () => void;
+  createTerminal: (shell?: TerminalShell) => Promise<string | null>;
+  closeTerminal: (id: string) => Promise<boolean>;
+  restartTerminal: (id: string) => Promise<boolean>;
+  writeTerminal: (id: string, data: string) => Promise<void>;
+  resizeTerminal: (id: string, cols: number, rows: number) => Promise<void>;
+}
+
 export type BuildKind = 'build' | 'rebuild' | 'clean' | 'run';
 
 export interface BuildRequest {

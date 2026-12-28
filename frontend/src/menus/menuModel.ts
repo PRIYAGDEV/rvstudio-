@@ -35,6 +35,7 @@ export interface MenuActions {
   format: () => void;
   toggleExplorer: () => void;
   toggleBottom: () => void;
+  showTerminal: () => void;
   setTheme: (theme: Theme) => void;
   openSettings: () => void;
   build: (kind: BuildKind) => void;
@@ -110,7 +111,7 @@ export function createMenuModel(actions: MenuActions, state: MenuState): MenuDef
         { id: 'theme-blue', label: 'Blue Theme', action: () => actions.setTheme('blue'), checked: state.theme === 'blue' },
         separator('view-separator-2'),
         unavailable('toolbox', 'Toolbox'),
-        unavailable('terminal', 'Terminal'),
+        { id: 'terminal', label: 'Terminal', shortcut: 'Ctrl+`', action: actions.showTerminal },
       ],
     },
     {

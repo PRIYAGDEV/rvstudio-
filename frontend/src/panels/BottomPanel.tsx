@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '../components/Icon';
-import type { DebugFrame, DebugUIState, Diagnostic, OperationLog } from '../state/types';
+import { TerminalPanel } from '../terminal/TerminalPanel';
+import type {
+  BottomPanelTab,
+  DebugFrame,
+  DebugUIState,
+  Diagnostic,
+  OperationLog,
+  TerminalController,
+  TerminalShell,
+  Theme,
+} from '../state/types';
 
-type PanelTab = 'errors' | 'output' | 'locals' | 'callstack' | 'watch' | 'debug' | 'terminal' | 'package' | 'find' | 'git';
-
-const tabs: { id: PanelTab; label: string; unavailable?: boolean }[] = [
+const tabs: { id: BottomPanelTab; label: string; unavailable?: boolean }[] = [
   { id: 'errors', label: 'Error List' },
   { id: 'output', label: 'Output' },
   { id: 'locals', label: 'Locals' },
   { id: 'callstack', label: 'Call Stack' },
   { id: 'watch', label: 'Watch 1' },
   { id: 'debug', label: 'Debug Console' },
-  { id: 'terminal', label: 'Terminal', unavailable: true },
+  { id: 'terminal', label: 'Terminal' },
   { id: 'package', label: 'Package Manager Console', unavailable: true },
   { id: 'find', label: 'Find Results', unavailable: true },
   { id: 'git', label: 'Git Changes', unavailable: true },
@@ -22,6 +30,14 @@ interface BottomPanelProps {
   diagnostics: Diagnostic[];
   building: boolean;
   debug: DebugUIState;
+  activeTab: BottomPanelTab;
+  onActiveTabChange: (tab: BottomPanelTab) => void;
+  terminal: TerminalController;
+  terminalShell: TerminalShell;
+  onTerminalShellChange: (shell: TerminalShell) => void;
+  fontFamily: string;
+  fontSize: number;
+  theme: Theme;
   onDiagnostic: (diagnostic: Diagnostic) => void;
   onCancelBuild: () => void;
   onSelectFrame: (frame: DebugFrame) => void;
@@ -33,7 +49,7 @@ interface BottomPanelProps {
 }
 
 export function BottomPanel(props: BottomPanelProps) {
-  const [activeTab, setActiveTab] = useState<PanelTab>('output');
+  const activeTab = props.activeTab;
   const [watchInput, setWatchInput] = useState('');
   const [consoleInput, setConsoleInput] = useState('');
   const outputRef = useRef<HTMLDivElement>(null);
@@ -74,7 +90,7 @@ export function BottomPanel(props: BottomPanelProps) {
               aria-selected={activeTab === tab.id}
               className={activeTab === tab.id ? 'bottom-tab active' : 'bottom-tab'}
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => props.onActiveTabChange(tab.id)}
               title={tab.unavailable ? `${tab.label} — Not implemented` : tab.label}
             >
               {tab.label}
@@ -191,6 +207,16 @@ export function BottomPanel(props: BottomPanelProps) {
               <button type="submit" disabled={!props.debug.session}>Evaluate</button>
             </form>
           </div>
+        )}
+        {activeTab === 'terminal' && (
+          <TerminalPanel
+            controller={props.terminal}
+            defaultShell={props.terminalShell}
+            onDefaultShellChange={props.onTerminalShellChange}
+            fontFamily={props.fontFamily}
+            fontSize={props.fontSize}
+            theme={props.theme}
+          />
         )}
         {active.unavailable && activeTab !== 'errors' && activeTab !== 'output' && (
           <div className="panel-empty">

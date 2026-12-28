@@ -12,7 +12,7 @@ import { MenuBar } from '../menus/MenuBar';
 import { createMenuModel } from '../menus/menuModel';
 import { ActivityBar } from '../panels/ActivityBar';
 import { BottomPanel } from '../panels/BottomPanel';
-import { parentPath } from '../state/types';
+import { parentPath, type TerminalShell } from '../state/types';
 import { useIdeController } from '../state/useIdeController';
 import { ToolBar } from '../toolbars/ToolBar';
 import { StartPage } from './StartPage';
@@ -41,7 +41,10 @@ export default function App() {
       if (ide.dialog) return;
       const modifier = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
-      if (!modifier && event.shiftKey && key === 'f5') {
+      if (modifier && event.code === 'Backquote') {
+        event.preventDefault();
+        ide.showTerminal();
+      } else if (!modifier && event.shiftKey && key === 'f5') {
         event.preventDefault();
         void ide.debugger.stopDebug();
       } else if (!modifier && key === 'f5') {
@@ -206,6 +209,14 @@ export default function App() {
                 diagnostics={ide.diagnostics}
                 building={Boolean(ide.activeBuild)}
                 debug={ide.debugger.debug}
+                activeTab={ide.bottomTab}
+                onActiveTabChange={ide.setBottomTab}
+                terminal={ide.terminal}
+                terminalShell={ide.settings.terminalShell as TerminalShell}
+                onTerminalShellChange={ide.setTerminalShell}
+                fontFamily={ide.settings.fontFamily}
+                fontSize={ide.settings.fontSize}
+                theme={ide.settings.theme}
                 onDiagnostic={(diagnostic) => void ide.openDiagnostic(diagnostic)}
                 onCancelBuild={() => void ide.cancelBuild()}
                 onSelectFrame={(frame) => void ide.debugger.selectFrame(frame)}
