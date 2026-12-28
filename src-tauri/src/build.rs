@@ -137,7 +137,7 @@ fn detect_program(candidates: &[&str], description: &str) -> Result<PathBuf> {
     )))
 }
 
-fn project_root(workspace: &Workspace, requested: Option<&str>) -> Result<PathBuf> {
+pub(crate) fn project_root(workspace: &Workspace, requested: Option<&str>) -> Result<PathBuf> {
     if let Some(requested) = requested.filter(|path| !path.trim().is_empty()) {
         let path = filesystem::resolve_existing(&workspace.root, requested)?;
         if path.is_dir() {

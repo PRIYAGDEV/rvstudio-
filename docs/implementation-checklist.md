@@ -58,7 +58,7 @@
 - [x] Compiler diagnostic parsing and clickable source navigation.
 - [x] Real run tests for Rust, C, C++, Python, and JavaScript templates when toolchains are available.
 
-Limits: C/C++ currently supports one main source file; JavaScript clean/rebuild requires package scripts; platform selection and debugging remain unavailable.
+Limits: C/C++ currently supports one main source file; JavaScript clean/rebuild requires package scripts; platform selection remains unavailable. Build and run are separate from DAP debugging.
 
 ## Phase 8 — Integrated terminal
 
@@ -66,7 +66,15 @@ Limits: C/C++ currently supports one main source file; JavaScript clean/rebuild 
 
 ## Phase 9 — Debugging
 
-- [ ] Debug adapter client, breakpoints, stepping, stacks, locals, watches, and debug console.
+- [x] Content-Length-framed DAP client with request routing, events, output forwarding, and shutdown.
+- [x] Python `debugpy`, native LLDB DAP/CodeLLDB, JavaScript JS Debug, and custom adapter planning.
+- [x] Editor breakpoints, continue/pause, step over/into/out, and current-line highlighting.
+- [x] Real call stacks, locals, watch expressions, debug-console evaluation, and debuggee output.
+- [x] Debug menu, contextual toolbar, keyboard shortcuts, and actionable adapter/target errors.
+- [x] Real `debugpy` integration test and native UI verification of breakpoints, stepping, inspection, watches, console, and termination.
+- [ ] Attach-to-process, DAP reverse requests, persisted breakpoints, and native/JavaScript adapter verification.
+
+Limits: Python uses `main.py`; JavaScript uses `index.js`; native debugging requires a prior build in the selected configuration. Breakpoints and watches are memory-only. Native and JavaScript adapter paths were not exercised because those adapters are unavailable in the verification environment.
 
 ## Phase 10 — Git integration
 
@@ -84,10 +92,12 @@ Limits: C/C++ currently supports one main source file; JavaScript clean/rebuild 
 
 ## Latest verification
 
-- 16 Rust tests passed with the full desktop feature.
+- 19 Rust tests passed with the full desktop feature and 19 passed without default features.
 - Real template runs passed for Rust, C, C++, Python, and JavaScript using detected toolchains.
 - Process-group cancellation test passed.
+- Real `debugpy` integration passed for breakpoints, locals, watches, call stacks, step-into/over/out, continue, and termination.
 - Frontend type-check and production build passed.
 - npm audit reported zero vulnerabilities.
 - Tauri release build without packaging passed.
 - Native smoke tests verified launch, workspace restore, explorer contents, Monaco editing/save, real Cargo build/run, streamed Output, and on-disk artifacts.
+- Native debugger UI verified real locals, call stacks, watches, stepping, console evaluation, termination, and Paused/Ready status transitions.

@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '../components/Icon';
-import type { Diagnostic, OperationLog } from '../state/types';
+import type { DebugFrame, DebugUIState, Diagnostic, OperationLog } from '../state/types';
 
-type PanelTab = 'errors' | 'output' | 'terminal' | 'package' | 'debug' | 'find' | 'git';
+type PanelTab = 'errors' | 'output' | 'locals' | 'callstack' | 'watch' | 'debug' | 'terminal' | 'package' | 'find' | 'git';
 
 const tabs: { id: PanelTab; label: string; unavailable?: boolean }[] = [
   { id: 'errors', label: 'Error List' },
   { id: 'output', label: 'Output' },
+  { id: 'locals', label: 'Locals' },
+  { id: 'callstack', label: 'Call Stack' },
+  { id: 'watch', label: 'Watch 1' },
+  { id: 'debug', label: 'Debug Console' },
   { id: 'terminal', label: 'Terminal', unavailable: true },
   { id: 'package', label: 'Package Manager Console', unavailable: true },
-  { id: 'debug', label: 'Debug Console', unavailable: true },
   { id: 'find', label: 'Find Results', unavailable: true },
   { id: 'git', label: 'Git Changes', unavailable: true },
 ];
@@ -18,21 +21,48 @@ interface BottomPanelProps {
   logs: OperationLog[];
   diagnostics: Diagnostic[];
   building: boolean;
+  debug: DebugUIState;
   onDiagnostic: (diagnostic: Diagnostic) => void;
   onCancelBuild: () => void;
+  onSelectFrame: (frame: DebugFrame) => void;
+  onAddWatch: (expression: string) => void;
+  onRemoveWatch: (id: number) => void;
+  onEvaluateConsole: (expression: string) => Promise<void>;
   onClose: () => void;
   onResizeStart: (event: React.PointerEvent<HTMLDivElement>) => void;
 }
 
 export function BottomPanel(props: BottomPanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('output');
+  const [watchInput, setWatchInput] = useState('');
+  const [consoleInput, setConsoleInput] = useState('');
   const outputRef = useRef<HTMLDivElement>(null);
+  const consoleRef = useRef<HTMLDivElement>(null);
   const active = tabs.find((tab) => tab.id === activeTab)!;
   useEffect(() => {
     if (activeTab === 'output' && outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
-  }, [props.logs, activeTab]);
+    if (activeTab === 'debug' && consoleRef.current) {
+      consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
+    }
+  }, [props.logs, props.debug.console, activeTab]);
+
+  const submitWatch = (event: FormEvent) => {
+    event.preventDefault();
+    if (!watchInput.trim()) return;
+    props.onAddWatch(watchInput);
+    setWatchInput('');
+  };
+
+  const submitConsole = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!consoleInput.trim() || !props.debug.session) return;
+    const expression = consoleInput;
+    setConsoleInput('');
+    await props.onEvaluateConsole(expression);
+  };
+
   return (
     <section className="bottom-panel" aria-label="Bottom tool windows">
       <div className="panel-resize-horizontal" onPointerDown={props.onResizeStart} role="separator" aria-orientation="horizontal" />
@@ -94,6 +124,73 @@ export function BottomPanel(props: BottomPanelProps) {
               ))}
             </div>
           )
+        )}
+        {activeTab === 'locals' && (
+          props.debug.variables.length === 0 ? (
+            <div className="panel-empty">No variables. Start debugging and pause at a breakpoint to inspect locals.</div>
+          ) : (
+            <div className="debug-table" role="table" aria-label="Local variables">
+              <div className="debug-table-header" role="row"><span>Scope</span><span>Name</span><span>Value</span><span>Type</span></div>
+              {props.debug.variables.map((variable, index) => (
+                <div className="debug-table-row" role="row" key={`${variable.scope}-${variable.name}-${index}`}>
+                  <span>{variable.scope}</span><span>{variable.name}</span><span className="debug-value">{variable.value}</span><span>{variable.type}</span>
+                </div>
+              ))}
+            </div>
+          )
+        )}
+        {activeTab === 'callstack' && (
+          props.debug.callStack.length === 0 ? (
+            <div className="panel-empty">No call stack. The stack appears when the debuggee is paused.</div>
+          ) : (
+            <div className="debug-frames">
+              {props.debug.callStack.map((frame) => (
+                <button
+                  className={props.debug.currentFrame?.id === frame.id ? 'debug-frame active' : 'debug-frame'}
+                  key={frame.id}
+                  onClick={() => props.onSelectFrame(frame)}
+                >
+                  <span>{frame.name}</span>
+                  <span>{frame.source?.path ?? 'Unknown source'}:{frame.line}:{frame.column}</span>
+                </button>
+              ))}
+            </div>
+          )
+        )}
+        {activeTab === 'watch' && (
+          <div className="debug-watch">
+            <form className="debug-input-form" onSubmit={submitWatch}>
+              <input value={watchInput} placeholder="Expression to watch" aria-label="Watch expression" onChange={(event) => setWatchInput(event.target.value)} />
+              <button type="submit">Add Watch</button>
+            </form>
+            {props.debug.watches.length === 0 && <div className="panel-empty compact">No watch expressions.</div>}
+            {props.debug.watches.map((watch) => (
+              <div className="debug-watch-row" key={watch.id}>
+                <span>{watch.expression}</span>
+                <span className={watch.error ? 'debug-value error' : 'debug-value'}>{watch.error ?? watch.value ?? 'Not evaluated'}</span>
+                <button aria-label={`Remove watch ${watch.expression}`} onClick={() => props.onRemoveWatch(watch.id)}>×</button>
+              </div>
+            ))}
+          </div>
+        )}
+        {activeTab === 'debug' && (
+          <div className="debug-console">
+            <div ref={consoleRef} className="debug-console-output" role="log">
+              {props.debug.console.length === 0 && <div className="panel-empty compact">Debug adapter and debuggee output will appear here.</div>}
+              {props.debug.console.map((entry) => <pre className={`debug-console-line ${entry.category}`} key={entry.id}>{entry.output}</pre>)}
+            </div>
+            <form className="debug-input-form" onSubmit={submitConsole}>
+              <span>&gt;</span>
+              <input
+                value={consoleInput}
+                disabled={!props.debug.session}
+                placeholder={props.debug.session ? 'Evaluate expression in debug console' : 'Start debugging to evaluate expressions'}
+                aria-label="Debug console expression"
+                onChange={(event) => setConsoleInput(event.target.value)}
+              />
+              <button type="submit" disabled={!props.debug.session}>Evaluate</button>
+            </form>
+          </div>
         )}
         {active.unavailable && activeTab !== 'errors' && activeTab !== 'output' && (
           <div className="panel-empty">

@@ -1356,6 +1356,171 @@ code {
   border: 0;
 }
 
+.msv-breakpoint-glyph::before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: 5px 0 0 4px;
+  background: #e51400;
+  border-radius: 50%;
+}
+
+.msv-debug-current-glyph::before {
+  content: '➤';
+  display: block;
+  margin-left: 2px;
+  color: #e5c07b;
+  font-size: 12px;
+}
+
+.msv-debug-current-line {
+  background: rgb(229 192 123 / 16%);
+}
+
+.debug-table {
+  height: 100%;
+  overflow: auto;
+  user-select: text;
+}
+
+.debug-table-header,
+.debug-table-row {
+  display: grid;
+  grid-template-columns: 100px minmax(120px, 0.7fr) minmax(180px, 1.2fr) minmax(100px, 0.6fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 25px;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.debug-table-header {
+  position: sticky;
+  top: 0;
+  color: var(--text-muted);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.debug-value {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.debug-value.error,
+.debug-console-line.error {
+  color: var(--error-text);
+}
+
+.debug-frames {
+  height: 100%;
+  overflow: auto;
+}
+
+.debug-frame {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 27px;
+  padding: 4px 10px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.debug-frame > span:last-child {
+  color: var(--text-muted);
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 11px;
+}
+
+.debug-frame:hover,
+.debug-frame.active {
+  background: var(--selection);
+}
+
+.debug-watch {
+  height: 100%;
+  overflow: auto;
+}
+
+.debug-input-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 7px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.debug-input-form input {
+  flex: 1;
+  min-height: 25px;
+}
+
+.debug-input-form button {
+  min-height: 25px;
+  padding: 0 9px;
+  background: var(--button);
+  border: 1px solid var(--button-border);
+}
+
+.debug-watch-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) minmax(180px, 1.2fr) 24px;
+  gap: 10px;
+  align-items: center;
+  min-height: 27px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.debug-watch-row button {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.debug-console {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.debug-console-output {
+  min-height: 0;
+  padding: 5px 9px;
+  overflow: auto;
+  background: var(--editor);
+  user-select: text;
+}
+
+.debug-console-line {
+  margin: 0 0 3px;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.debug-console-line.input {
+  color: var(--accent-text);
+}
+
+.debug-console-line.result {
+  color: var(--success);
+}
+
+.debug-console-line.exit,
+.debug-console-line.stderr {
+  color: var(--warning);
+}
+
 @media (max-width: 1200px) {
   .tool-bar select {
     display: none;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { editor } from 'monaco-editor';
 import { listen } from '@tauri-apps/api/event';
 import type { MenuActions } from '../menus/menuModel';
+import { useDebugger } from './useDebugger';
 import {
   buildApi,
   errorMessage,
@@ -366,6 +367,18 @@ export function useIdeController() {
     return projects[0] ? parentPath(projects[0].path) : '';
   }, []);
 
+  const debuggerController = useDebugger({
+    workspace,
+    configuration: settings.buildConfiguration,
+    startupProject: getStartupProject(),
+    activePath,
+    cursorLine: cursor.line,
+    openDiagnostic,
+    reportError,
+    setStatus,
+    log,
+  });
+
   const startBuild = useCallback(async (kind: BuildKind) => {
     if (activeBuildRef.current) {
       setNotice('A build is already running. Cancel it before starting another.');
@@ -566,6 +579,10 @@ export function useIdeController() {
     setTheme,
     openSettings: () => setDialog({ type: 'settings' }),
     build: (kind) => void startBuild(kind),
+    startDebug: () => void debuggerController.startDebug(),
+    stopDebug: () => void debuggerController.stopDebug(),
+    debugAction: (action) => void debuggerController.debugAction(action),
+    toggleBreakpoint: debuggerController.toggleActiveBreakpoint,
     newFile: () => setDialog({ type: 'name', mode: 'newFile', parent: '' }),
     about: () => setDialog({ type: 'about' }),
   };
@@ -588,6 +605,7 @@ export function useIdeController() {
     diagnostics,
     activeBuild,
     startupProject: getStartupProject(),
+    debugger: debuggerController,
     editorRef,
     menuActions,
     setDialog,

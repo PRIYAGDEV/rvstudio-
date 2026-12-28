@@ -6,6 +6,8 @@ import type {
   BuildSession,
   CreatedProject,
   CreateProjectRequest,
+  DebugSession,
+  DebugStartRequest,
   FileDocument,
   FileEntry,
   OpenedSolution,
@@ -90,6 +92,13 @@ export const settingsApi = {
 export const buildApi = {
   start: (request: BuildRequest) => invokeDesktop<BuildSession>('start_build', { request }),
   cancel: (sessionId: string) => invokeDesktop<void>('cancel_build', { sessionId }),
+};
+
+export const debugApi = {
+  start: (request: DebugStartRequest) => invokeDesktop<DebugSession>('start_debug', { request }),
+  request: <T = unknown>(sessionId: string, method: string, params: unknown) =>
+    invokeDesktop<T>('debug_request', { sessionId, method, params }),
+  stop: (sessionId: string) => invokeDesktop<void>('stop_debug', { sessionId }),
 };
 
 export const windowApi = {

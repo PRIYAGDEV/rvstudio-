@@ -17,6 +17,8 @@ export interface Settings {
   bottomPanelHeight: number;
   buildConfiguration: string;
   startupProject: string;
+  debugAdapterPath: string;
+  debugAdapterArgs: string;
 }
 
 export const defaultSettings: Settings = {
@@ -34,6 +36,8 @@ export const defaultSettings: Settings = {
   bottomPanelHeight: 220,
   buildConfiguration: 'Debug',
   startupProject: '',
+  debugAdapterPath: '',
+  debugAdapterArgs: '',
 };
 
 export interface Workspace {
@@ -164,6 +168,79 @@ export interface BuildCompleted {
 export interface ActiveBuild {
   session: BuildSession;
   kind: BuildKind;
+}
+
+export interface DebugStartRequest {
+  projectPath: string | null;
+  configuration: string;
+}
+
+export interface DebugSession {
+  id: string;
+  language: string;
+  command: string;
+}
+
+export interface DebugEvent {
+  sessionId: string;
+  kind: string;
+  body: {
+    event?: string;
+    body?: any;
+    category?: string;
+    output?: string;
+    message?: string;
+    reason?: string;
+    [key: string]: any;
+  };
+}
+
+export interface DebugFrame {
+  id: number;
+  name: string;
+  line: number;
+  column: number;
+  source?: { path?: string };
+}
+
+export interface DebugVariable {
+  name: string;
+  value: string;
+  type?: string;
+  variablesReference?: number;
+  scope?: string;
+}
+
+export interface WatchExpression {
+  id: number;
+  expression: string;
+  value?: string;
+  error?: string;
+}
+
+export interface DebugConsoleEntry {
+  id: number;
+  category: string;
+  output: string;
+}
+
+export type DebugStatus = 'inactive' | 'starting' | 'running' | 'paused';
+export type DebugAction = 'continue' | 'next' | 'stepIn' | 'stepOut' | 'pause';
+
+export interface DebugUIState {
+  session: DebugSession | null;
+  status: DebugStatus;
+  callStack: DebugFrame[];
+  variables: DebugVariable[];
+  watches: WatchExpression[];
+  console: DebugConsoleEntry[];
+  currentFrame: DebugFrame | null;
+}
+
+export interface Breakpoint {
+  path: string;
+  line: number;
+  verified?: boolean;
 }
 
 export function fileName(path: string): string {

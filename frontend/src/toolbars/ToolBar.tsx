@@ -1,13 +1,15 @@
 import type { FormEvent } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { isDesktop } from '../services/desktop';
-import { parentPath, type BuildKind, type SolutionProject } from '../state/types';
+import { parentPath, type BuildKind, type DebugAction, type SolutionProject } from '../state/types';
 
 interface ToolBarProps {
   hasWorkspace: boolean;
   hasDocument: boolean;
   hasDirty: boolean;
   building: boolean;
+  debugging: boolean;
+  debugPaused: boolean;
   configuration: string;
   startupProject: string;
   startupProjects: SolutionProject[];
@@ -24,6 +26,9 @@ interface ToolBarProps {
   onStartupProject: (path: string) => void;
   onBuild: (kind: BuildKind) => void;
   onCancelBuild: () => void;
+  onStartDebug: () => void;
+  onStopDebug: () => void;
+  onDebugAction: (action: DebugAction) => void;
 }
 
 interface ToolButtonProps {
@@ -96,8 +101,19 @@ export function ToolBar(props: ToolBarProps) {
       <ToolButton icon="refresh" label="Rebuild Solution" onClick={() => props.onBuild('rebuild')} disabled={buildDisabled} />
       <ToolButton icon="trash" label="Clean Solution" onClick={() => props.onBuild('clean')} disabled={buildDisabled} />
       <ToolButton icon="close" label="Cancel Build" onClick={props.onCancelBuild} disabled={!props.building} />
-      <ToolButton icon="debug" label="Start Debugging" unavailable />
-      <ToolButton icon="run" label="Start Without Debugging" onClick={() => props.onBuild('run')} disabled={buildDisabled} />
+      <ToolButton icon="debug" label="Start Debugging" onClick={props.onStartDebug} disabled={buildDisabled || props.debugging} />
+      <ToolButton icon="run" label="Start Without Debugging" onClick={() => props.onBuild('run')} disabled={buildDisabled || props.debugging} />
+      {props.debugging && (
+        <>
+          <span className="tool-separator" />
+          <ToolButton icon="close" label="Stop Debugging" onClick={props.onStopDebug} />
+          <ToolButton icon="run" label="Continue" onClick={() => props.onDebugAction('continue')} disabled={!props.debugPaused} />
+          <ToolButton icon="redo" label="Step Over" onClick={() => props.onDebugAction('next')} disabled={!props.debugPaused} />
+          <ToolButton icon="chevron-down" label="Step Into" onClick={() => props.onDebugAction('stepIn')} disabled={!props.debugPaused} />
+          <ToolButton icon="chevron-right" label="Step Out" onClick={() => props.onDebugAction('stepOut')} disabled={!props.debugPaused} />
+          <ToolButton icon="pause" label="Pause" onClick={() => props.onDebugAction('pause')} disabled={props.debugPaused} />
+        </>
+      )}
       <form className="tool-search" onSubmit={submit}>
         <Icon name="search" size={14} />
         <input

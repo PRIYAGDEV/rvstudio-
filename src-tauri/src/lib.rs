@@ -5,6 +5,7 @@ mod build;
 #[cfg(feature = "desktop")]
 mod commands;
 mod database;
+mod debugger;
 mod error;
 mod filesystem;
 mod projects;
@@ -36,6 +37,9 @@ pub fn run() {
             commands::current_workspace,
             commands::build::start_build,
             commands::build::cancel_build,
+            commands::debugger::start_debug,
+            commands::debugger::debug_request,
+            commands::debugger::stop_debug,
             commands::filesystem::open_folder,
             commands::filesystem::list_directory,
             commands::filesystem::read_file,

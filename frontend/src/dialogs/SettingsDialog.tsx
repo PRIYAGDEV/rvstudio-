@@ -51,6 +51,8 @@ export function SettingsDialog({ settings, onSave, onClose }: SettingsDialogProp
         <label className="checkbox-label"><input type="checkbox" checked={draft.autosave} onChange={(event) => update('autosave', event.target.checked)} /><span>Autosave changed documents</span></label>
         <label className="checkbox-label"><input type="checkbox" checked={draft.restoreWorkspace} onChange={(event) => update('restoreWorkspace', event.target.checked)} /><span>Restore previous workspace on startup</span></label>
         <label><span>Terminal shell <small>(terminal not implemented)</small></span><select value={draft.terminalShell} onChange={(event) => update('terminalShell', event.target.value)}><option>PowerShell</option><option>Command Prompt</option></select></label>
+        <label><span>Custom DAP adapter path <small>(optional; auto-detects debugpy, LLDB DAP/CodeLLDB, and JS Debug)</small></span><input value={draft.debugAdapterPath} placeholder="Automatic detection" onChange={(event) => update('debugAdapterPath', event.target.value)} /></label>
+        <label><span>Custom adapter arguments <small>(optional)</small></span><input value={draft.debugAdapterArgs} placeholder="For example: -m debugpy.adapter" onChange={(event) => update('debugAdapterArgs', event.target.value)} /></label>
         {error && <div className="dialog-error" role="alert">{error}</div>}
       </form>
     </Modal>

@@ -28,6 +28,8 @@ pub struct Settings {
     pub bottom_panel_height: u16,
     pub build_configuration: String,
     pub startup_project: String,
+    pub debug_adapter_path: String,
+    pub debug_adapter_args: String,
 }
 
 impl Default for Settings {
@@ -47,6 +49,8 @@ impl Default for Settings {
             bottom_panel_height: 220,
             build_configuration: "Debug".to_string(),
             startup_project: String::new(),
+            debug_adapter_path: String::new(),
+            debug_adapter_args: String::new(),
         }
     }
 }
