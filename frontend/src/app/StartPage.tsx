@@ -56,7 +56,7 @@ export function StartPage(props: StartPageProps) {
           )}
           <div className="start-status-note">
             <Icon name="info" size={15} />
-            <span>Build, run, and DAP debugging use real processes and adapters. Terminal, Git, and LSP features are not implemented yet and are marked accordingly.</span>
+            <span>Build, run, DAP debugging, and integrated terminals use real processes and adapters. Git and LSP features are not implemented yet and are marked accordingly.</span>
           </div>
         </div>
       </div>

@@ -14,6 +14,8 @@ import type {
   ProjectTemplate,
   Settings,
   Solution,
+  TerminalSession,
+  TerminalStartRequest,
   Workspace,
 } from '../state/types';
 
@@ -99,6 +101,15 @@ export const debugApi = {
   request: <T = unknown>(sessionId: string, method: string, params: unknown) =>
     invokeDesktop<T>('debug_request', { sessionId, method, params }),
   stop: (sessionId: string) => invokeDesktop<void>('stop_debug', { sessionId }),
+};
+
+export const terminalApi = {
+  start: (request: TerminalStartRequest) => invokeDesktop<TerminalSession>('start_terminal', { request }),
+  write: (sessionId: string, data: string) =>
+    invokeDesktop<void>('write_terminal', { sessionId, data }),
+  resize: (sessionId: string, cols: number, rows: number) =>
+    invokeDesktop<void>('resize_terminal', { sessionId, cols, rows }),
+  close: (sessionId: string) => invokeDesktop<void>('close_terminal', { sessionId }),
 };
 
 export const windowApi = {

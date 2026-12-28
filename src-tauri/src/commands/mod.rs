@@ -4,6 +4,7 @@ pub mod filesystem;
 pub mod projects;
 pub mod settings;
 pub mod solutions;
+pub mod terminal;
 
 use tauri::State;
 

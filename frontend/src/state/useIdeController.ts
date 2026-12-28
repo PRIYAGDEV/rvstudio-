@@ -3,6 +3,7 @@ import type { editor } from 'monaco-editor';
 import { listen } from '@tauri-apps/api/event';
 import type { MenuActions } from '../menus/menuModel';
 import { useDebugger } from './useDebugger';
+import { useTerminals } from './useTerminals';
 import {
   buildApi,
   errorMessage,
@@ -20,6 +21,7 @@ import {
   joinPath,
   parentPath,
   type ActiveBuild,
+  type BottomPanelTab,
   type BuildCompleted,
   type BuildKind,
   type BuildOutputEvent,
@@ -31,6 +33,7 @@ import {
   type OperationLog,
   type Settings,
   type Solution,
+  type TerminalShell,
   type Theme,
   type Workspace,
 } from './types';
@@ -57,6 +60,7 @@ export function useIdeController() {
   const [notice, setNotice] = useState<string | null>(null);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [activeBuild, setActiveBuild] = useState<ActiveBuild | null>(null);
+  const [bottomTab, setBottomTab] = useState<BottomPanelTab>('output');
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const documentsRef = useRef<EditorDocument[]>([]);
   const settingsRef = useRef(settings);
@@ -379,6 +383,13 @@ export function useIdeController() {
     log,
   });
 
+  const terminalController = useTerminals({
+    workspaceRoot: workspace?.root,
+    defaultShell: settings.terminalShell as TerminalShell,
+    reportError,
+    log,
+  });
+
   const startBuild = useCallback(async (kind: BuildKind) => {
     if (activeBuildRef.current) {
       setNotice('A build is already running. Cancel it before starting another.');
@@ -452,6 +463,22 @@ export function useIdeController() {
   const setStartupProject = useCallback((startupProject: string) => {
     void updateSettings({ ...settingsRef.current, startupProject });
   }, [updateSettings]);
+
+  const setTerminalShell = useCallback((terminalShell: TerminalShell) => {
+    void updateSettings({ ...settingsRef.current, terminalShell });
+  }, [updateSettings]);
+
+  const showTerminal = useCallback(() => {
+    if (!settingsRef.current.bottomPanelVisible) {
+      void updateSettings({ ...settingsRef.current, bottomPanelVisible: true });
+    }
+    setBottomTab('terminal');
+    if (terminalController.terminals.length === 0) {
+      void terminalController.createTerminal(settingsRef.current.terminalShell as TerminalShell);
+    } else {
+      terminalController.focusActive();
+    }
+  }, [terminalController.createTerminal, terminalController.focusActive, terminalController.terminals.length, updateSettings]);
 
   const saveSettingsDialog = useCallback(async (next: Settings) => {
     const saved = await updateSettings(next);
@@ -576,6 +603,7 @@ export function useIdeController() {
     format: () => editorCommand('editor.action.formatDocument'),
     toggleExplorer: () => void updateSettings({ ...settingsRef.current, solutionExplorerVisible: !settingsRef.current.solutionExplorerVisible }),
     toggleBottom: () => void updateSettings({ ...settingsRef.current, bottomPanelVisible: !settingsRef.current.bottomPanelVisible }),
+    showTerminal,
     setTheme,
     openSettings: () => setDialog({ type: 'settings' }),
     build: (kind) => void startBuild(kind),
@@ -604,10 +632,14 @@ export function useIdeController() {
     notice,
     diagnostics,
     activeBuild,
+    bottomTab,
     startupProject: getStartupProject(),
     debugger: debuggerController,
+    terminal: terminalController,
     editorRef,
     menuActions,
+    showTerminal,
+    setBottomTab,
     setDialog,
     setNotice,
     setSearchQuery,
@@ -620,6 +652,7 @@ export function useIdeController() {
     cancelBuild,
     setBuildConfiguration,
     setStartupProject,
+    setTerminalShell,
     saveActive,
     saveAll,
     closeDocument,
