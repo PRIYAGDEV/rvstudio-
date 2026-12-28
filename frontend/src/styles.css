@@ -1,0 +1,20 @@
+:root {
+  font-family: "Segoe UI", sans-serif;
+  color: #f1f1f1;
+  background: #1f1f1f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.startup-screen {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  text-align: center;
+}
